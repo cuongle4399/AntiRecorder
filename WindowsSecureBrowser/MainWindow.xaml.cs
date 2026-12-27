@@ -262,6 +262,8 @@ namespace WindowsSecureBrowser
             var source = System.Windows.Interop.HwndSource.FromHwnd(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             source?.AddHook(WndProc);
             HideFromAltTab();
+            WindowProtection.CurrentMode = ProtectionMode.FullStealth;
+            WindowProtection.RegisterContinuousProtectionHook(this);
         }
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)

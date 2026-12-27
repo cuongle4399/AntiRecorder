@@ -20,6 +20,7 @@ namespace WindowsSecureBrowser.Security
         public static ProtectionMode CurrentMode { get; set; } = ProtectionMode.FullStealth;
         private static bool _isProtectionDisabledTemporarily = false;
         private static bool _isBackgroundScannerStarted = false;
+        private static IntPtr _hookedMainHwnd = IntPtr.Zero;
 
         private delegate void WinEventDelegate(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
 
@@ -63,8 +64,12 @@ namespace WindowsSecureBrowser.Security
             IntPtr hwnd = new WindowInteropHelper(window).Handle;
             if (hwnd != IntPtr.Zero)
             {
-                HwndSource source = HwndSource.FromHwnd(hwnd);
-                source?.AddHook(WndProcProtectionHook);
+                if (_hookedMainHwnd != hwnd)
+                {
+                    HwndSource source = HwndSource.FromHwnd(hwnd);
+                    source?.AddHook(WndProcProtectionHook);
+                    _hookedMainHwnd = hwnd;
+                }
                 ApplyProtection(window, ProtectionMode.FullStealth);
             }
 
@@ -136,7 +141,7 @@ namespace WindowsSecureBrowser.Security
                 EnumWindows((hwnd, lParam) =>
                 {
                     GetWindowThreadProcessId(hwnd, out uint pid);
-                    if (pid == targetPid)
+                    if (pid == targetPid && !SecurityCoreWrapper.IsWindowProtected(hwnd))
                     {
                         SecurityCoreWrapper.SetWindowProtection(hwnd, true);
                     }
